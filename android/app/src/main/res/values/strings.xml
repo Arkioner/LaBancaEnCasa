@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">La Banca En Casa</string>
+    <string name="title_activity_main">La Banca En Casa</string>
+    <string name="package_name">com.arkioner.labancaencasa</string>
+    <string name="custom_url_scheme">com.arkioner.labancaencasa</string>
+</resources>
