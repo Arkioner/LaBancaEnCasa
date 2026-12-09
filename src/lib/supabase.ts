@@ -1,10 +1,12 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { localClient } from './local'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
 
-export const configured = !!(url && key)
-export const supabase = createClient(url || 'http://localhost', key || 'missing')
+/** Sin Supabase configurado, la app funciona en modo local: todo se guarda en este dispositivo. */
+export const localMode = !(url && key)
+export const supabase: SupabaseClient = localMode ? (localClient as unknown as SupabaseClient) : createClient(url!, key!)
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 

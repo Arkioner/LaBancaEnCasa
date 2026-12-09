@@ -5,7 +5,8 @@ import { canNotify } from '../../lib/notify'
 import { setPrefs, usePrefs } from '../../lib/prefs'
 import { disablePush, enablePush, pushEnabled, pushSupported } from '../../lib/push'
 import { useStore } from '../../lib/store'
-import { q, rpc, supabase } from '../../lib/supabase'
+import { exportLocal, importLocal, wipeLocal } from '../../lib/local'
+import { localMode, q, rpc, supabase } from '../../lib/supabase'
 import { fmtDate } from '../../lib/util'
 import { LANGS } from '../Auth'
 import { move, remove, save } from './common'
@@ -26,6 +27,17 @@ export function SettingsTab() {
   const togglePush = (on: boolean) => (on ? enablePush(s.fid, prefs.lang) : disablePush())
     .then(() => setPush(on)).catch(e => s.toast('⚠️ ' + (e.message === 'push_denied' ? t('push.denied') : e.message)))
   const devices = s.members.filter(m => m.role === 'device')
+  const [backup, setBackup] = useState('')
+  const copyBackup = async () => {
+    const text = exportLocal()
+    setBackup(text)
+    try { await navigator.clipboard.writeText(text); s.toast('📋 ' + t('local.copied')) } catch { /* sin portapapeles: queda en el cuadro para copiarlo a mano */ }
+  }
+  const restore = () => {
+    if (!window.confirm(t('local.restoreConfirm'))) return
+    try { importLocal(backup); window.location.reload() } catch { s.toast('⚠️ ' + t('local.badBackup')) }
+  }
+  const wipe = () => { if (window.confirm(t('local.wipeConfirm'))) { wipeLocal(); window.location.reload() } }
   const [part, setPart] = useState({ emoji: '⭐', name: '' })
   const [home, setHome] = useState('')
   const [pause, setPause] = useState({ from_date: s.today, to_date: s.today, kid_id: '', home_id: '', reason: '' })
@@ -71,12 +83,12 @@ export function SettingsTab() {
         {canNotify()
           ? <Toggle label={`🔔 ${t('set.reminders')}`} checked={prefs.reminders} onChange={reminders => setPrefs({ reminders })} />
           : <p className="muted">🔔 {t('set.remindersWeb')}</p>}
-        {pushSupported()
+        {localMode ? null : pushSupported()
           ? <Toggle label={`📣 ${t('push.toggle')}`} checked={push} onChange={togglePush} />
           : <p className="muted">📣 {t('push.unsupported')}</p>}
       </div>
 
-      <div className="card form">
+      {!localMode && <div className="card form">
         <h2>📲 {t('link.settings')}</h2>
         <p className="muted">{t('link.settingsHint')}</p>
         {deviceCode && <p className="code" aria-live="polite">{deviceCode}</p>}
@@ -90,7 +102,7 @@ export function SettingsTab() {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
 
       <div className="card form">
         <h2>🌅 {t('set.parts')}</h2>
@@ -164,14 +176,25 @@ export function SettingsTab() {
           onClick={() => s.act(() => save('lbc_pauses', { family_id: s.fid, from_date: pause.from_date, to_date: pause.to_date, kid_id: pause.kid_id || null, home_id: pause.home_id || null, reason: pause.reason.trim() || null }), ok)}>＋ {t('set.pauseAdd')}</button>
       </div>
 
-      <div className="card form">
+      {!localMode && <div className="card form">
         <h2>👪 {t('set.invite')}</h2>
         <p className="muted">{t('set.inviteHint')}</p>
         {code && <p className="code" aria-live="polite">{code}</p>}
         <button className="btn" onClick={() => rpc<string>('lbc_create_invite', { fid: s.fid, p_role: 'parent' }).then(setCode).catch(e => s.toast('⚠️ ' + e.message))}>{t('set.inviteBtn')}</button>
-      </div>
+      </div>}
 
-      <button className="btn danger" onClick={() => supabase.auth.signOut()}>{t('signOut')}</button>
+      {localMode ? (
+        <div className="card form">
+          <h2>📱 {t('local.title')}</h2>
+          <p className="muted">{t('local.note')}</p>
+          <button className="btn" onClick={copyBackup}>📋 {t('local.copy')}</button>
+          <Field label={t('local.backup')} hint={t('local.backupHint')}>
+            <textarea rows={3} value={backup} onChange={e => setBackup(e.target.value)} />
+          </Field>
+          <button className="btn" disabled={!backup.trim()} onClick={restore}>♻️ {t('local.restore')}</button>
+          <button className="btn danger" onClick={wipe}>🗑️ {t('local.wipe')}</button>
+        </div>
+      ) : <button className="btn danger" onClick={() => supabase.auth.signOut()}>{t('signOut')}</button>}
     </>
   )
 }

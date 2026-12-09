@@ -36,6 +36,20 @@ apuntar gastos o aprobar tareas, dentro y fuera de casa, y la tablet se actualiz
 - Orden de niños y tareas a vuestro gusto, y elección de qué niños se ven en cada dispositivo.
 - Segundo progenitor con código de invitación de 6 cifras.
 
+## Probarla sin montar nada: modo local
+
+Si se compila sin `.env`, la app funciona en **modo local**: sin cuenta, sin servidor y con todo guardado en el
+propio dispositivo (`localStorage`). Sirve para probarla unos días en una tablet o un móvil.
+
+- El APK que genera la CI sin secretos ya es la versión local: bajad el artefacto `LaBancaEnCasa-debug-apk`.
+- Funciona todo lo que no necesita otro dispositivo: paga automática (se calcula al abrir la app), metas, reparto,
+  intereses, tareas, tabla, códigos y fotos.
+- No hay sincronización con otros dispositivos, segundo progenitor, tablets vinculadas ni avisos push.
+- Los datos se pierden si se desinstala la app o se borran sus datos. En Padres → Ajustes → «Modo local» se puede
+  copiar una copia de seguridad en texto y restaurarla. Las fotos no entran en la copia y ocupan del espacio
+  limitado del navegador (unos 5 MB), así que conviene usarlas poco.
+- Pasar después los datos locales a Supabase no está hecho.
+
 ## Puesta en marcha
 
 Requisitos: Node 24 o superior. Para Android, además JDK 21 y Android Studio.
@@ -80,6 +94,8 @@ no dentro de la app Android de Capacitor.
 
 - `src/` — React + Vite + TypeScript. `lib/store.tsx` carga los datos de la familia y se suscribe a los cambios en
   tiempo real; `lib/i18n.ts` tiene los tres idiomas (`npm run check:i18n` comprueba que no falte ninguna clave).
+- `src/lib/local.ts` — el modo local: imita el cliente de Supabase sobre `localStorage` y repite en TypeScript las
+  reglas de las funciones SQL. Si cambiáis una regla, cambiadla en los dos sitios.
 - `supabase/migrations/` — tablas, seguridad por fila y toda la lógica de dinero en funciones SQL.
   - Los saldos se derivan del libro mayor `lbc_transactions`, que solo se escribe desde funciones del servidor.
   - `lbc_run_due_internal` genera pagas e intereses. La llama `pg_cron` cada hora y también la app al abrirse; es

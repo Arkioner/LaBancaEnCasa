@@ -1,11 +1,11 @@
 import { Capacitor } from '@capacitor/core'
-import { q, supabase } from './supabase'
+import { localMode, q, supabase } from './supabase'
 
 const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
 
 /** Avisos push web: navegador o PWA instalada. El WebView de la app Android no los admite. */
 export const pushSupported = () =>
-  !!VAPID && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  !localMode && !!VAPID && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 const toBytes = (b64: string) => {
   const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'))

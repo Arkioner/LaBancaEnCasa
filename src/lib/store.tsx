@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { q, rpc, supabase } from './supabase'
+import { localMode, q, rpc, supabase } from './supabase'
 import { t } from './i18n'
 import { getPrefs, usePrefs } from './prefs'
 import { syncReminders } from './notify'
@@ -139,7 +139,7 @@ export function StoreProvider({ fid, uid, children }: { fid: string; uid: string
       ...data, fid, uid, reload, toast, offline,
       role: data.members.find(m => m.user_id === uid)?.role ?? 'device',
       completeChore: async (x, photo) => {
-        if (!offline && navigator.onLine) {
+        if (localMode || (!offline && navigator.onLine)) {
           try {
             await rpc('lbc_complete_chore', { p_chore: x.chore_id, p_kid: x.kid_id, p_date: x.for_date, p_photo: photo ?? null })
             await reload()

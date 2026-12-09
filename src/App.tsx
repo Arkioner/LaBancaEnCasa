@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { PinPad } from './components/ui'
 import { useT } from './lib/i18n'
-import { configured, q, rpc, supabase } from './lib/supabase'
+import { q, rpc, supabase } from './lib/supabase'
 import { StoreProvider, useStore } from './lib/store'
 import { Auth } from './screens/Auth'
 import { Home } from './screens/Home'
@@ -47,7 +47,6 @@ function Main() {
 }
 
 export default function App() {
-  const t = useT()
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [fid, setFid] = useState<string | null | undefined>(undefined)
   const uid = session?.user.id
@@ -70,7 +69,6 @@ export default function App() {
       .catch(() => setFid(localStorage.getItem(key)))
   }, [uid])
 
-  if (!configured) return <div className="center-screen"><h1>{t('app.name')}</h1><p className="notice">{t('setup.missing')}</p></div>
   if (session === undefined || (session && fid === undefined)) return <div className="center-screen"><div className="spinner" /></div>
   if (!session) return <Auth />
   if (!fid) return <Onboarding onDone={setFid} deviceOnly={!!session.user.is_anonymous} />
