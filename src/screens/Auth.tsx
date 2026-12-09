@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n'
 import { setPrefs, usePrefs, type Lang } from '../lib/prefs'
 import { supabase } from '../lib/supabase'
 
+export const LINK_CODE = 'lbc.linkCode'
 export const LANGS: [Lang, string][] = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']]
 
 export function Auth() {
@@ -15,6 +16,16 @@ export function Auth() {
   const [password, setPassword] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [code, setCode] = useState('')
+
+  // Tablet de los niños: entra con una sesión anónima y se une a la familia con el código (rol «dispositivo»).
+  const link = async () => {
+    setBusy(true); setMsg('')
+    sessionStorage.setItem(LINK_CODE, code)
+    const { error } = await supabase.auth.signInAnonymously()
+    setBusy(false)
+    if (error) { sessionStorage.removeItem(LINK_CODE); setMsg('⚠️ ' + error.message) }
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,6 +52,13 @@ export function Auth() {
         {msg && <p className="notice">{msg}</p>}
         <button className="btn primary" disabled={busy}>{mode === 'in' ? t('auth.signIn') : t('auth.signUp')}</button>
       </form>
+      <div className="card form">
+        <h2>📲 {t('link.title')}</h2>
+        <Field label={t('onb.code')} hint={t('link.hint')}>
+          <input inputMode="numeric" maxLength={6} value={code} placeholder="000000" onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+        </Field>
+        <button className="btn" disabled={busy || code.length !== 6} onClick={link}>{t('link.btn')}</button>
+      </div>
       <Seg value={prefs.lang} options={LANGS} onChange={lang => setPrefs({ lang })} />
     </div>
   )

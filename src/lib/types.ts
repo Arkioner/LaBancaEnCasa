@@ -1,5 +1,6 @@
 export type Family = { id: string; name: string; currency: string; timezone: string; chores_need_approval: boolean; has_pin: boolean }
-export type Kid = { id: string; family_id: string; name: string; avatar: string; color: string; has_pin: boolean; sort: number }
+export type Kid = { id: string; family_id: string; name: string; avatar: string; color: string; has_pin: boolean; sort: number; avatar_path: string | null }
+export type Member = { user_id: string; role: 'parent' | 'device'; created_at: string }
 export type AccountKind = 'spend' | 'save' | 'goal' | 'extra'
 export type Account = {
   id: string; family_id: string; kid_id: string; kind: AccountKind; name: string; emoji: string

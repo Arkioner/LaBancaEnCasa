@@ -97,3 +97,45 @@ exception when insufficient_privilege then null; end $$;
 reset role;
 select a.name, k.name kid, b.balance_cents from lbc_balances b join lbc_accounts a on a.id = b.account_id join lbc_kids k on k.id = a.kid_id order by 2, 1;
 \echo OK
+
+-- ── Segunda entrega: una tablet vinculada como dispositivo no tiene permisos de padres ──
+insert into auth.users values ('00000000-0000-0000-0000-000000000003');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+select id as fid from lbc_families \gset
+select lbc_create_invite(:'fid', 'device') as dcode \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
+select lbc_join_family(:'dcode');
+do $$
+declare f uuid := (select id from lbc_families); ana uuid := (select id from lbc_kids where name = 'Ana');
+  acc uuid := (select id from lbc_accounts where kid_id = ana and kind = 'spend'); n int;
+begin
+  assert (select count(*) from lbc_kids) = 2, 'el dispositivo ve a los niños';
+  assert not lbc_is_parent(f), 'no es padre';
+  begin perform lbc_add_money(acc, 99999, 'gift'); raise exception 'debía fallar';
+  exception when others then assert sqlerrm = 'not_parent', 'ingresar: ' || sqlerrm; end;
+  begin perform lbc_set_parent_pin(f, ''); raise exception 'debía fallar';
+  exception when others then assert sqlerrm = 'not_parent', 'quitar código: ' || sqlerrm; end;
+  begin perform lbc_create_invite(f, 'parent'); raise exception 'debía fallar';
+  exception when others then assert sqlerrm = 'not_parent', 'invitar: ' || sqlerrm; end;
+  begin perform lbc_review_completion((select id from lbc_completions limit 1), true); raise exception 'debía fallar';
+  exception when others then assert sqlerrm = 'not_parent', 'aprobar: ' || sqlerrm; end;
+  update lbc_kids set name = 'Hackeada' where id = ana; get diagnostics n = row_count;
+  assert n = 0, 'no puede editar niños';
+  update lbc_allowance_rules set amount_cents = 999999; get diagnostics n = row_count;
+  assert n = 0, 'no puede cambiar la paga';
+  delete from lbc_chores; get diagnostics n = row_count;
+  assert n = 0, 'no puede borrar tareas';
+  begin insert into lbc_chores (family_id, title) values (f, 'x'); raise exception 'debía fallar';
+  exception when insufficient_privilege then null; end;
+  -- lo que sí puede: marcar una tarea y comprobar el código de un niño
+  perform lbc_complete_chore((select id from lbc_chores where title = 'Poner la mesa'),
+    (select s.kid_id from lbc_schedule(f, current_date, current_date) s join lbc_chores c on c.id = s.chore_id where c.title = 'Poner la mesa'), current_date);
+  assert lbc_check_kid_pin(ana, '0000'), 'código de niño';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+select lbc_remove_device(:'fid', '00000000-0000-0000-0000-000000000003');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
+do $$ begin assert (select count(*) from lbc_kids) = 0, 'dispositivo desvinculado'; end $$;
+reset role;
+\echo OK2

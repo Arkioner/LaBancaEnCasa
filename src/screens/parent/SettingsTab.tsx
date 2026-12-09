@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Field, Seg, Toggle, Weekdays } from '../../components/ui'
 import { useT } from '../../lib/i18n'
 import { canNotify } from '../../lib/notify'
 import { setPrefs, usePrefs } from '../../lib/prefs'
+import { disablePush, enablePush, pushEnabled, pushSupported } from '../../lib/push'
 import { useStore } from '../../lib/store'
 import { q, rpc, supabase } from '../../lib/supabase'
 import { fmtDate } from '../../lib/util'
@@ -19,6 +20,12 @@ export function SettingsTab() {
   const [fam, setFam] = useState({ name: s.family.name, currency: s.family.currency, timezone: s.family.timezone, chores_need_approval: s.family.chores_need_approval })
   const [pin, setPin] = useState('')
   const [code, setCode] = useState('')
+  const [deviceCode, setDeviceCode] = useState('')
+  const [push, setPush] = useState(false)
+  useEffect(() => { pushEnabled().then(setPush).catch(() => {}) }, [])
+  const togglePush = (on: boolean) => (on ? enablePush(s.fid, prefs.lang) : disablePush())
+    .then(() => setPush(on)).catch(e => s.toast('⚠️ ' + (e.message === 'push_denied' ? t('push.denied') : e.message)))
+  const devices = s.members.filter(m => m.role === 'device')
   const [part, setPart] = useState({ emoji: '⭐', name: '' })
   const [home, setHome] = useState('')
   const [pause, setPause] = useState({ from_date: s.today, to_date: s.today, kid_id: '', home_id: '', reason: '' })
@@ -64,6 +71,25 @@ export function SettingsTab() {
         {canNotify()
           ? <Toggle label={`🔔 ${t('set.reminders')}`} checked={prefs.reminders} onChange={reminders => setPrefs({ reminders })} />
           : <p className="muted">🔔 {t('set.remindersWeb')}</p>}
+        {pushSupported()
+          ? <Toggle label={`📣 ${t('push.toggle')}`} checked={push} onChange={togglePush} />
+          : <p className="muted">📣 {t('push.unsupported')}</p>}
+      </div>
+
+      <div className="card form">
+        <h2>📲 {t('link.settings')}</h2>
+        <p className="muted">{t('link.settingsHint')}</p>
+        {deviceCode && <p className="code" aria-live="polite">{deviceCode}</p>}
+        <button className="btn" onClick={() => rpc<string>('lbc_create_invite', { fid: s.fid, p_role: 'device' }).then(setDeviceCode).catch(e => s.toast('⚠️ ' + e.message))}>{t('set.inviteBtn')}</button>
+        <ul className="list">
+          {devices.map((d, i) => (
+            <li key={d.user_id}>
+              <span className="li-icon">📱</span>
+              <span className="grow">{t('link.device', { n: i + 1 })}<small>{fmtDate(d.created_at.slice(0, 10), prefs.lang, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
+              <button className="btn small" onClick={() => s.act(() => rpc('lbc_remove_device', { fid: s.fid, p_user: d.user_id }))}>🗑️</button>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="card form">
@@ -142,7 +168,7 @@ export function SettingsTab() {
         <h2>👪 {t('set.invite')}</h2>
         <p className="muted">{t('set.inviteHint')}</p>
         {code && <p className="code" aria-live="polite">{code}</p>}
-        <button className="btn" onClick={() => rpc<string>('lbc_create_invite', { fid: s.fid }).then(setCode).catch(e => s.toast('⚠️ ' + e.message))}>{t('set.inviteBtn')}</button>
+        <button className="btn" onClick={() => rpc<string>('lbc_create_invite', { fid: s.fid, p_role: 'parent' }).then(setCode).catch(e => s.toast('⚠️ ' + e.message))}>{t('set.inviteBtn')}</button>
       </div>
 
       <button className="btn danger" onClick={() => supabase.auth.signOut()}>{t('signOut')}</button>

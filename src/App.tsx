@@ -20,6 +20,7 @@ function Main() {
 
   const open = (v: View) => {
     const kid = v.name === 'kid' ? s.kids.find(k => k.id === v.id) : null
+    if (v.name === 'parent' && s.role !== 'parent') return // una tablet vinculada no tiene zona de padres
     if ((v.name === 'parent' && s.family.has_pin) || kid?.has_pin) setGate(v)
     else setView(v)
   }
@@ -59,14 +60,19 @@ export default function App() {
 
   useEffect(() => {
     if (!uid) { setFid(undefined); return }
+    const key = 'lbc.fid.' + uid // recordado para poder abrir sin conexión
     q<{ family_id: string }[]>(supabase.from('lbc_members').select('family_id').eq('user_id', uid).limit(1))
-      .then(rows => setFid(rows[0]?.family_id ?? null))
-      .catch(() => setFid(null))
+      .then(rows => {
+        const id = rows[0]?.family_id ?? null
+        try { if (id) localStorage.setItem(key, id); else localStorage.removeItem(key) } catch { /* sin almacenamiento */ }
+        setFid(id)
+      })
+      .catch(() => setFid(localStorage.getItem(key)))
   }, [uid])
 
   if (!configured) return <div className="center-screen"><h1>{t('app.name')}</h1><p className="notice">{t('setup.missing')}</p></div>
   if (session === undefined || (session && fid === undefined)) return <div className="center-screen"><div className="spinner" /></div>
   if (!session) return <Auth />
-  if (!fid) return <Onboarding onDone={setFid} />
-  return <StoreProvider fid={fid}><Main /></StoreProvider>
+  if (!fid) return <Onboarding onDone={setFid} deviceOnly={!!session.user.is_anonymous} />
+  return <StoreProvider fid={fid} uid={session.user.id}><Main /></StoreProvider>
 }

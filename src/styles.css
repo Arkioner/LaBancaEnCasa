@@ -157,3 +157,8 @@ input:not([type='checkbox']), select { width: 100%; padding: 12px 14px; border-r
   .bubble { border-radius: 22px; }
   .list li { flex-wrap: wrap; }
 }
+
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.offline { position: sticky; top: 0; z-index: 15; background: var(--butter); text-align: center; font-weight: 800; padding: 8px 12px; font-size: 0.9rem; }
+label.btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

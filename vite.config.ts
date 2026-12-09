@@ -10,6 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'La Banca En Casa',
         short_name: 'La Banca',

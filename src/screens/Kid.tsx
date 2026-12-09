@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { Avatar } from '../components/Avatar'
 import { BankerSays, type Mood } from '../components/Banker'
 import { BalanceChart } from '../components/Chart'
 import { Field, Modal, MoneyInput, Seg } from '../components/ui'
@@ -46,7 +47,7 @@ export function KidScreen({ kid, onExit }: { kid: Kid; onExit: () => void }) {
     <div className="screen kid" style={{ ['--kid' as string]: kid.color }}>
       <header className="top">
         <button className="btn small" onClick={onExit}>← {t('back')}</button>
-        <h1><span className="avatar small">{kid.avatar}</span> {kid.name}</h1>
+        <h1><Avatar kid={kid} small /> {kid.name}</h1>
         <strong className="amount big">{s.money(total)}</strong>
       </header>
       <BankerSays text={say} mood={mood} size={130} />
@@ -109,7 +110,7 @@ function ChoreList({ kid, items, onDone }: { kid: Kid; items: Sched[]; onDone: (
 
   const complete = async (x: Sched, photo?: string) => {
     setBusy(key(x))
-    const ok = await s.act(() => rpc('lbc_complete_chore', { p_chore: x.chore_id, p_kid: kid.id, p_date: x.for_date, p_photo: photo ?? null }))
+    const ok = await s.completeChore(x, photo)
     setBusy('')
     if (ok) onDone()
   }
